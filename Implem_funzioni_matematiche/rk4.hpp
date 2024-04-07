@@ -8,7 +8,7 @@
 #include "point.hpp"
 // prende come argomenti l'incremento h, la funzione f(y, x) dell'ODE y'=f(y, x)
 
-using x_y_arrays = std::array<std::array<sf::Vertex>>; 
+//using x_y_arrays = std::array<std::array<sf::Vertex>>; 
 
 namespace numbers {
 constexpr double e = 2.7182818284590452;
@@ -31,7 +31,7 @@ class function {
 
   double rk4(double const) ;
 
-  virtual sf::Vertex [] 
+  //virtual sf::Vertex [] 
 
   virtual void draw(sf::RenderWindow&, double const, double const);
 

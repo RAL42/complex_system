@@ -19,6 +19,8 @@ $ t2" = g(t1, t2, t1', t2') $
 #include <iostream>
 #include <vector>
 
+#include "chain.hpp"
+
 // t1 e t2 sono theta1 e theta2
 // t1d e t2d sono la derivata di di theta1 e di theta2
 

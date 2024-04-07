@@ -1,12 +1,12 @@
 // #include <iostream>
 
 #include <sstream>
+#include <vector>
 
 #include "SFML/Graphics.hpp"
 #include "SFML/System.hpp"
 #include "SFML/Window.hpp"
-#include "point.hpp"
-#include "rk4.hpp"
+#include "chain-copia.hpp"
 
 std::string to_string_with_precision(const double a_value, const int n = 3) {
   // converte un double in string con n cifre decimali
@@ -16,45 +16,35 @@ std::string to_string_with_precision(const double a_value, const int n = 3) {
   return std::move(out).str();
 }
 
-auto evolve(std::vector<double>& solutions, int steps, double const h) {
+auto evolve(Chain& chain, Point& fixed, int steps, double const h) {
   for (int i{0}; i != steps; ++i) {
-    solutions = ode_solver(solutions, h);
+    print("inizio ciclo evolve", 2);
+    chain.evolve(fixed, h);
+    print("fine ciclo evolve", 2);
   }
-  return solutions;
+  return chain.state();
 }
 
 int main() {
-  auto const h = 0.0001;
+  auto const h = 0.00001;
   // incremento
+  double const mass = 10.;
+  // massa dei punti del pendolo
+  int const NoPoint = 3;
+  // Numero di punti
+  double k = 100000.;
+  // costante elastica
   int const fps{60};
-  int steps{100000 / fps};
+  int steps{fps / fps};
 
-  // condizioni iniziali
-  double const t1_0 = pi/2;
-  double const t2_0 = pi;
-  double const t1d_0 = 0.;
-  double const t2d_0 = 0.;
+  Hooke hooke(k, l);
 
-  std::vector<double> solutions{t1_0, t2_0, t1d_0, t2d_0};
-
-  double x1 = l * std::sin(solutions[0]);
-  double y1 = -1 * (-2 * l + l * (2 - std::cos(solutions[0])));
-  double x2 = l * (std::sin(solutions[0]) + std::sin(solutions[1]));
-  double y2 =
-      -1 * (-2 * l + l * (2 - std::cos(solutions[0]) - std::cos(solutions[1])));
-
-  std::cout << "m1_xy = (" << x1 << ", " << y1 << ") \n";
-  std::cout << "m2_xy = (" << x2 << ", " << y2 << ") \n";
-
-  Point fixed(0., 0.);
+  Point fixed(0., 0., 0., 0., mass);
   // punto fisso
-  Point m1(x1, y1);
-  m1.setFillColor(sf::Color::Green);
-  m1.setRadius(9);
-  // prima massa
-  Point m2(x2, y2);
-  m2.setFillColor(sf::Color::Red);
-  // seconda massa
+
+  Chain pendulum(hooke, mass, NoPoint);
+
+  std::cout << "size of pendulum = " << pendulum.size() << "\n";
 
   sf::Font font;
   font.loadFromFile("./font/fresco_stamp.ttf");
@@ -68,7 +58,7 @@ int main() {
   unsigned const display_height = 0.6 * sf::VideoMode::getDesktopMode().height;
 
   sf::RenderWindow window(sf::VideoMode(display_width, display_height),
-                          "Double Pendulum");
+                          "Spring n-Pendulum");
   // creo la finestra di SFML
   window.setFramerateLimit(fps);
   window.setPosition(sf::Vector2i(700, 200));
@@ -125,70 +115,93 @@ int main() {
         --steps;
     }
 
+    // ---------------- FIRST ----------------
+
     if (first) {
       // disegno la condizione iniziale e le varie stringhe finche non premo
       // invio
       window.clear(sf::Color::Black);
 
-      sf::Vertex seg1[] = {sf::Vertex(sf::Vector2f(fixed.x(), fixed.y())),
-                           sf::Vertex(sf::Vector2f(m1.x(), m1.y()))};
-      sf::Vertex seg2[] = {sf::Vertex(sf::Vector2f(m1.x(), m1.y())),
-                           sf::Vertex(sf::Vector2f(m2.x(), m2.y()))};
+      sf::Vertex seg0[] = {
+          sf::Vertex(sf::Vector2f(fixed.pos().x(), -fixed.pos().y())),
+          sf::Vertex(
+              sf::Vector2f(pendulum[0].pos().x(), -pendulum[0].pos().y()))};
+      // vertice che collega il fixed con il primo punto del pendolo
 
-      window.draw(seg1, 2, sf::Lines);
-      window.draw(seg2, 2, sf::Lines);
+      window.draw(seg0, 2, sf::Lines);
+
+      for (int i = 0; i != pendulum.size(); ++i) {
+        if (i != pendulum.size() - 1) {
+          sf::Vertex seg[] = {
+              sf::Vertex(
+                  sf::Vector2f(pendulum[i].pos().x(), -pendulum[i].pos().y())),
+              sf::Vertex(sf::Vector2f(pendulum[i + 1].pos().x(),
+                                      -pendulum[i + 1].pos().y()))};
+          window.draw(seg, 2, sf::Lines);
+          pendulum[i].draw(window);
+        } else {
+          pendulum[i].draw(window);
+        }
+      }
+
       window.draw(x_axis, 2, sf::Lines);
       window.draw(y_axis, 2, sf::Lines);
 
       fixed.setFillColor(sf::Color::Magenta);
       fixed.setRadius(6);
       fixed.draw(window);
-      m1.draw(window);
-      m2.draw(window);
 
       window.display();
     }
+
+    //---------------- START ----------------
+
     if (start) {
       // se premo invio parte la simulazione
       window.clear(sf::Color::Black);
 
-      solutions = evolve(solutions, steps, h);
-      // calcola l'evoluzione della chain e restituisce la chain evoluta dopo
-      // steps_per_evolution
+      print("chiamata evolve nel main", 2);
+      auto evolved_pendulum = evolve(pendulum, fixed, steps, h);
 
-      en_string.setString("tot energy is " +
-                          to_string_with_precision(tot_energy(solutions)));
-      window.draw(en_string);
+      sf::Vertex seg0[] = {
+          sf::Vertex(sf::Vector2f(fixed.pos().x(), -fixed.pos().y())),
+          sf::Vertex(
+              sf::Vector2f(pendulum[0].pos().x(), -pendulum[0].pos().y()))};
+      // vertice che collega il fixed con il primo punto del pendolo
+      window.draw(seg0, 2, sf::Lines);
 
-      x1 = l * std::sin(solutions[0]);
-      y1 = -1 * (-2 * l + l * (2 - std::cos(solutions[0])));
-      x2 = l * (std::sin(solutions[0]) + std::sin(solutions[1]));
-      y2 = -1 *
-           (-2 * l + l * (2 - std::cos(solutions[0]) - std::cos(solutions[1])));
+      for (int i = 0; i != evolved_pendulum.size(); ++i) {
+        if (i != evolved_pendulum.size() - 1) {
+          sf::Vertex seg[] = {
+              sf::Vertex(sf::Vector2f(evolved_pendulum[i].pos().x(),
+                                      -evolved_pendulum[i].pos().y())),
+              sf::Vertex(sf::Vector2f(evolved_pendulum[i + 1].pos().x(),
+                                      -evolved_pendulum[i + 1].pos().y()))};
 
-      m1.update_x(x1);
-      m1.update_y(y1);
-      m2.update_x(x2);
-      m2.update_y(y2);
-      sf::Vertex seg1[] = {sf::Vertex(sf::Vector2f(fixed.x(), fixed.y())),
-                           sf::Vertex(sf::Vector2f(m1.x(), m1.y()))};
-      sf::Vertex seg2[] = {sf::Vertex(sf::Vector2f(m1.x(), m1.y())),
-                           sf::Vertex(sf::Vector2f(m2.x(), m2.y()))};
+          window.draw(seg, 2, sf::Lines);
+          evolved_pendulum[i].draw(window);
 
-      /*std::cout << "\nnel main \n";
-      std::cout << "m1_xy = (" << m1.x()/100 << ", " << m1.y()/100 << ") \n";
-      std::cout << "m2_xy = (" << m2.x()/100 << ", " << m2.y()/100 << ") \n";
-      */
-      window.draw(seg1, 2, sf::Lines);
-      window.draw(seg2, 2, sf::Lines);
+          /*
+             std::cout << "\nnel main \n";
+            std::cout << "m1_xy = (" << pendulum[i].pos().x() << ", "
+                      << pendulum[i].pos().y() / 100 << ") \n";
+            std::cout << "m2_xy = (" << pendulum[i].pos().x() / 100 << ", "
+                      << pendulum[i].pos().y() / 100 << ") \n";
+          */
+        } else {
+          evolved_pendulum[i].draw(window);
+        }
+      }
+
+      fixed.setFillColor(sf::Color::Magenta);
+      fixed.setRadius(6);
+
       window.draw(x_axis, 2, sf::Lines);
       window.draw(y_axis, 2, sf::Lines);
-
       fixed.draw(window);
-      m1.draw(window);
-      m2.draw(window);
 
       window.display();
+      start = !start;
     }
   }
 }
