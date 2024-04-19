@@ -191,7 +191,7 @@ int main() {
     auto ort_z = (versore_ort_z / versore_ort_z.norm()) + z;
     ort_Z = PM(ort_z.x(), ort_z.y(), 0., 0., 1);
     ort_Z.setFillColor(sf::Color::Magenta);
-    ort_Z.setRadius(2);
+    //ort_Z.setRadius(2);
 
     sf::Vertex seg0[] = {sf::Vertex(sf::Vector2f(0, 0)),
                          sf::Vertex(sf::Vector2f(it.pos().x(), -it.pos().y()))};

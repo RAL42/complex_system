@@ -17,8 +17,8 @@ int sgn(vec const& x1, vec const& x2) {
   } else if (cross_product_z > 0) {
     sign = 1;
   } else if (cross_product_z == 0) {
-    //sign = 0;
-    //throw std::runtime_error{"cross_product_z = 0"};
+    // sign = 0;
+    // throw std::runtime_error{"cross_product_z = 0"};
   }
   return sign;
 }
@@ -43,7 +43,6 @@ vec apply_ext(PM const& prev, PM const& it, PM const& next) {
   // perpendicolarmente a NEXT
   double const factor = 100;  // fattore moltiplicativo
   auto f = factor * cos_theta_mezzi * ort_v / ort_v.norm();
-  
 
   /*
   auto const a = x(next, prev).norm();
@@ -180,6 +179,6 @@ void Chain::rem_point() { ch_.erase(ch_.end()); }
 
 void Chain::restart() {
   for (size_t i = 1; i < ch_.size(); ++i) {
-    ch_[i] = PM(hooke_.l() * i , 0., 0., 0., ch_[i].m());
+    ch_[i] = PM(hooke_.l() * i, 0., 0., 0., ch_[i].m());
   }
 }

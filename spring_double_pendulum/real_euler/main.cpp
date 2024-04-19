@@ -8,8 +8,6 @@
   https://stackoverflow.com/questions/16605967/set-precision-of-stdto-string-when-converting-doubleing-point-values
 */
 
-//E' un main con i parametri già iniziati, così ogni volta non devo rimetterli
-
 auto evolve(Chain& chain, int steps_per_evolution, const double h) {
   for (int i{0}; i != steps_per_evolution; ++i) {
     chain.evolve(h);
@@ -26,16 +24,40 @@ std::string to_string_with_precision(const double a_value, const int n = 1) {
 }
 
 int main() {
-  double mass{1};
+  double mass{};
   // massa dei punti materiali
-  double k{1000};
+  double k{};
   // costante elastica della molla
-  int NoPM{3};
+  int NoPM{};
   // numero di elementi della chain
-  double rest_length{80};
+  double rest_length{};
   // raggio della chain nella posizione iniziale
 
- 
+  // chiedo in input i parametri principali
+  std::cout << "Inserisci massa dei Punti Materiali \n";
+  std::cin >> mass;
+  if (std::cin.fail()) {
+    throw std::runtime_error{"Incorrect Input"};
+  };
+
+  std::cout << "Inserisci la costante elastica k\n";
+  std::cin >> k;
+  if (std::cin.fail()) {
+    throw std::runtime_error{"Incorrect Input"};
+  };
+
+  std::cout << "Inserisci un numero maggiore di 0 di punti materiali\n";
+  std::cin >> NoPM;
+  if (std::cin.fail()) {
+    throw std::runtime_error{"Incorrect Input"};
+  };
+
+  std::cout << "Inserisci la lunghezza a riposo\n";
+  std::cin >> rest_length;
+  assert(rest_length >= 0.);
+  if (std::cin.fail()) {
+    throw std::runtime_error{"Incorrect Input"};
+  };
 
   Hooke spring{k, rest_length};
 
@@ -48,7 +70,7 @@ int main() {
   auto const h{0.005};
   // incremento
   std::cout << "h = " << h << '\n';
-  auto steps_per_evolution{1};
+  auto steps_per_evolution{10};
   std::cout << "steps_per_evolution = " << steps_per_evolution << '\n';
   // parametro che permette di disegnare la chain dopo un tot di steps
 
@@ -121,7 +143,6 @@ int main() {
   bool first = true;
   // per far stampare a schermo la condizione iniziale
 
-int counter = 0;
   while (window.isOpen()) {
     window.setKeyRepeatEnabled(true);
     // permette di "ripremere" il pulsante tenendolo premuto
@@ -176,7 +197,7 @@ int counter = 0;
       // invio
 
       window.clear(sf::Color::Black);
-{
+
       string_k.setString("k is " + to_string_with_precision(k));
       window.draw(string_k);
 
@@ -206,7 +227,7 @@ int counter = 0;
       string_Total_Energy.setString("Total energy is " +
                                     to_string_with_precision(Total_energy));
       window.draw(string_Total_Energy);
-}
+
       sf::Vertex seg0[] = {
           sf::Vertex(sf::Vector2f(chain[0].pos().x(), -chain[0].pos().y())),
           sf::Vertex(sf::Vector2f(chain[1].pos().x(), -chain[1].pos().y()))};
@@ -270,8 +291,6 @@ int counter = 0;
                                     to_string_with_precision(Total_energy));
       window.draw(string_Total_Energy);
 
-      std::cout<< "\n  counter" << counter << '\n';
-      ++counter;
       auto const state = evolve(chain, steps_per_evolution, h);
       // calcola l'evoluzione della chain e restituisce la chain evoluta dopo
       // steps_per_evolution
@@ -296,7 +315,6 @@ int counter = 0;
         }
       }
 
-
       for (size_t i = 0; i != chain.size(); ++i) {
         chain[i].draw(window);
       }
@@ -305,8 +323,6 @@ int counter = 0;
       window.draw(y_axis, 2, sf::Lines);
 
       window.display();
-
-      start = false;
     }
   }
 }
