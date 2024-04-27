@@ -8,29 +8,29 @@
 #include "pm.hpp"
 //--------------------- FREE FUNCTION ---------------------
 
-double d(PM const &, PM const &);
+double d(vec const &, vec const &);
 // distanza tra due PM
 
 int sgn(vec const &, vec const &);
 
-vec x(PM const &, PM const &);
+vec x(vec const &, vec const &);
 // vettore che collega i due PM
 
-vec apply_hooke(PM const &, PM const &, Hooke &);
+vec apply_hooke(vec const &, vec const &, Hooke &);
 // calcola la forza elastica
 
-vec apply_gravity(PM const &);
+vec apply_gravity(vec const &);
 // calcola la forza centrifuga
 
-vec apply_ext(PM const &, PM const &, PM const &);
+vec apply_ext(vec const &, vec const &, vec const &);
 // forza che fa estendere la catena (proporzionale al coseno dell'angolo in un
 // punto)
 
-vec f_0(PM const &, PM const &, PM const &, Hooke const &);
+vec f_0(vec const &, vec const &, vec const &, Hooke const &);
 
-vec f_for(PM const &, PM const &, PM const &, PM const &, Hooke const &);
+vec f_for(vec const &, vec const &, vec const &, vec const &, Hooke const &);
 
-vec f_last(PM const &, PM const &, PM const &, Hooke const &);
+vec f_last(vec const &, vec const &, vec const &, Hooke const &);
 
 //--------------------- CHAIN CLASS ---------------------
 

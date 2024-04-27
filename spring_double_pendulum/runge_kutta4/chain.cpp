@@ -4,9 +4,7 @@
 #include <numeric>
 // --------------------- FREE FUNCTION ---------------------
 
-double d(PM const& pm1, PM const& pm2) {
-  return (pm1.pos() - pm2.pos()).norm();
-}
+double d(vec const& vec1, vec const& vec2) { return (vec1 - vec2).norm(); }
 
 int sgn(vec const& x1, vec const& x2) {
   double sign{};
@@ -20,17 +18,18 @@ int sgn(vec const& x1, vec const& x2) {
     sign = 0;
     // throw std::runtime_error{"cross_product_z = 0"};
   }
- // std::cout << "cross_product_z = " << cross_product_z << '\n';
- // std::cout << "sign = " << sign << '\n';
+  // std::cout << "cross_product_z = " << cross_product_z << '\n';
+  // std::cout << "sign = " << sign << '\n';
   return sign;
 }
 
-vec x(PM const& pm1, PM const& pm2) { return pm2.pos() - pm1.pos(); }
+vec x(vec const& vec1, vec const& vec2) { return vec2 - vec1; }
+
 // vettore che esce da pm1 e indica pm2
 
-vec apply_hooke(PM const& pm1, PM const& pm2, Hooke const& hooke) {
-  std::cout << "    hooke \n";
-  auto temp_x = x(pm1, pm2);
+vec apply_hooke(vec const& vec1, vec const& vec2, Hooke const& hooke) {
+  // std::cout << "    hooke \n";
+  auto temp_x = x(vec1, vec2);
   //  std::cout << "temp_x = " << temp_x << '\n';
   // std::cout << temp_x.norm() << '\n';
   vec temp_x_versor = temp_x / temp_x.norm();
@@ -38,13 +37,14 @@ vec apply_hooke(PM const& pm1, PM const& pm2, Hooke const& hooke) {
 
 }  // calcola la forza elastica esercitata da pm2 su pm1
 
-vec apply_gravity(PM const& pm1) {
-  std::cout << "    gravity \n";
-  return vec(0., -pm1.m() * 9.81);
+vec apply_gravity(vec const& pm1) {
+  // std::cout << "    gravity \n";
+  return vec(0., -9.81);
+  // massa = 1
 }
 
-vec apply_ext(PM const& prev, PM const& it, PM const& next) {
-  std::cout << "    ext \n";
+vec apply_ext(vec const& prev, vec const& it, vec const& next) {
+  // std::cout << "    ext \n";
 
   vec x1 = x(it, prev);
   vec x2 = x(it, next);
@@ -55,32 +55,34 @@ vec apply_ext(PM const& prev, PM const& it, PM const& next) {
   // perpendicolarmente a NEXT
   double const factor = 10;  // fattore moltiplicativo
   auto f = factor * cos_theta_mezzi * ort_v / ort_v.norm();
-  //std::cout << "f_ext = " << f << '\n';
-  //std::cout << "cos_theta = " << cos_theta
-  //          << "; cos_theta_mezzi = " << cos_theta_mezzi << '\n';
-  //std::cout << "x1 = " << x1 << "; x2 = " << x2 << '\n';
-  //  std::cout<<"ort_v = " << ort_v << '\n';
+  // std::cout << "f_ext = " << f << '\n';
+  // std::cout << "cos_theta = " << cos_theta
+  //           << "; cos_theta_mezzi = " << cos_theta_mezzi << '\n';
+  // std::cout << "x1 = " << x1 << "; x2 = " << x2 << '\n';
+  //   std::cout<<"ort_v = " << ort_v << '\n';
 
   return f;
 }
 
-vec f_0(PM const& prev, PM const& it, PM const& next, Hooke const& hooke) {
-  std::cout << "   f_0\n";
+vec f_0(vec const& prev, vec const& it, vec const& next, Hooke const& hooke) {
+  // std::cout << "   f_0\n";
 
   return apply_hooke(it, next, hooke) + apply_hooke(it, prev, hooke) +
          apply_gravity(it);
 }
-vec f_for(PM const& prevv, PM const& prev, PM const& it, PM const& next,
+vec f_for(vec const& prevv, vec const& prev, vec const& it, vec const& next,
           Hooke const& hooke) {
-  std::cout << "   f_for\n";
+  // std::cout << "   f_for\n";
 
   return apply_hooke(it, next, hooke) + apply_hooke(it, prev, hooke) +
-         apply_gravity(it)+ apply_ext(prevv, prev, it);
+         apply_gravity(it) + apply_ext(prevv, prev, it);
   //+ random_term(it);
 }
-vec f_last(PM const& prevv, PM const& prev, PM const& it, Hooke const& hooke) {
-  std::cout << "   f_last\n";
-  return apply_hooke(it, prev, hooke) + apply_gravity(it) + apply_ext(prevv, prev, it);
+vec f_last(vec const& prevv, vec const& prev, vec const& it,
+           Hooke const& hooke) {
+  // std::cout << "   f_last\n";
+  return apply_hooke(it, prev, hooke) + apply_gravity(it) +
+         apply_ext(prevv, prev, it);
 };
 
 // --------------------- CHAIN MEMBER CLASS ---------------------
@@ -93,44 +95,48 @@ PM Chain::solve(PM const& prevv, PM const& prev, PM const& it, PM const& next,
 
   PM return_pm(0, 0, 0, 0, it.m());
 
+  vec prevv_pos = prevv.pos();
+  vec prevv_vel = prevv.vel();
+
+  vec prev_pos = prev.pos();
+  vec prev_vel = prev.vel();
+
   vec it_pos = it.pos();
   vec it_vel = it.vel();
 
-  
-  std::cout << " solve \n";
+  vec next_pos = next.pos();
+  vec next_vel = next.vel();
+
+  // std::cout << " solve \n";
 
   if (i == 0) {
     //-------------------------
-    std::cout << "  i=" << i << "\n";
+    // std::cout << "  i=" << i << "\n";
 
     //------------------------
 
-    std::cout<< "  k1/l1 \n";
-    vec l1 = h * f_0(prev, it, next, hooke_);
+    // std::cout<< "  k1/l1 \n";
+    vec l1 = h * f_0(prev_pos, it_pos, next_pos, hooke_);
     vec k1 = h * it_vel;
-
-    PM kl1(k1, vec(0,0), it.m());
 
     //-----------------------
 
-    std::cout<< "  k2/l2 \n";
-    vec l2 = h * f_0(prev, it + (kl1 * 0.5), next, hooke_);
+    // std::cout<< "  k2/l2 \n";
+    vec l2 = h * f_0(prev_pos + (k1 * 0.5), it_pos + (k1 * 0.5),
+                     next_pos + (k1 * 0.5), hooke_);
     vec k2 = h * (it_vel + (l1 * 0.5));
-
-    PM kl2(k2, vec(0,0), it.m());
 
     //------------------------
 
-    std::cout<< "  k3/l3 \n";
-    vec l3 = h * f_0(prev, it + (kl2 * 0.5), next, hooke_);
+    // std::cout<< "  k3/l3 \n";
+    vec l3 = h * f_0(prev_pos + (k2 * 0.5), it_pos + (k2 * 0.5),
+                     next_pos + (k2 * 0.5), hooke_);
     vec k3 = h * (it_vel + (l2 * 0.5));
-
-    PM kl3(k3, vec(0,0), it.m());
 
     //-------------------------
 
-    std::cout<< "  k4/l4 \n";
-    vec l4 = h * f_0(prev, it + kl3, next, hooke_);
+    // std::cout<< "  k4/l4 \n";
+    vec l4 = h * f_0(prev_pos + k3, it_pos + k3, next_pos + k3, hooke_);
     vec k4 = h * (it_vel + l3);
 
     it_vel += (l1 + (2 * l2) + (2 * l3) + l4) / 6;
@@ -141,36 +147,33 @@ PM Chain::solve(PM const& prevv, PM const& prev, PM const& it, PM const& next,
   } else if (i != 0 && i != ch_.size() - 2) {
     // per gli elementi nel ciclo for (F1 + F2 + F3 + F4)
 
-     std::cout << "  i = " << i << "\n";
+    // std::cout << "  i = " << i << "\n";
 
     //------------------------
 
-    std::cout<< "  k1/l1 \n";
-    vec l1 = h * f_for(prevv, prev, it, next, hooke_);
+    // std::cout<< "  k1/l1 \n";
+    vec l1 = h * f_for(prevv_pos, prev_pos, it_pos, next_pos, hooke_);
     vec k1 = h * it_vel;
-
-    PM kl1(k1, vec(0,0), it.m());
 
     //-----------------------
 
-    std::cout<< "  k2/l2 \n";
-    vec l2 = h * f_for(prevv, prev, it + (kl1 * 0.5), next, hooke_);
+    // std::cout<< "  k2/l2 \n";
+    vec l2 = h * f_for(prevv_pos + (k1 * 0.5), prev_pos + (k1 * 0.5),
+                       it_pos + (k1 * 0.5), next_pos + (k1 * 0.5), hooke_);
     vec k2 = h * (it_vel + (l1 * 0.5));
-
-    PM kl2(k2, vec(0,0), it.m());
 
     //------------------------
 
-    std::cout<< "  k3/l3 \n";
-    vec l3 = h * f_for(prevv, prev, it + (kl2 * 0.5), next, hooke_);
+    // std::cout<< "  k3/l3 \n";
+    vec l3 = h * f_for(prevv_pos + (k2 * 0.5), prev_pos + (k2 * 0.5),
+                       it_pos + (k2 * 0.5), next_pos + (k2 * 0.5), hooke_);
     vec k3 = h * (it_vel + (l2 * 0.5));
-
-    PM kl3(k3, vec(0,0), it.m());
 
     //-------------------------
 
-    std::cout<< "  k4/l4 \n";
-    vec l4 = h * f_for(prevv, prev, it + kl3, next, hooke_);
+    // std::cout<< "  k4/l4 \n";
+    vec l4 = h * f_for(prevv_pos + k3, prev_pos + k3, it_pos + k3,
+                       next_pos + k3, hooke_);
     vec k4 = h * (it_vel + l3);
 
     it_vel += (l1 + (2 * l2) + (2 * l3) + l4) / 6;
@@ -179,36 +182,32 @@ PM Chain::solve(PM const& prevv, PM const& prev, PM const& it, PM const& next,
     return_pm = PM(it_pos, it_vel, it.m());
 
   } else {
-    std::cout << "  i = " << i << "\n";
+    // std::cout << "  i = " << i << "\n";
 
     //------------------------
 
-    std::cout<< "  k1/l1 \n";
-    vec l1 = h * f_last(prevv, prev, it, hooke_);
+    // std::cout<< "  k1/l1 \n";
+    vec l1 = h * f_last(prevv_pos, prev_pos, it_pos, hooke_);
     vec k1 = h * it_vel;
-
-    PM kl1(k1, vec(0,0), it.m());
 
     //-----------------------
 
-    std::cout<< "  k2/l2 \n";
-    vec l2 = h * f_last(prevv, prev, it + (kl1 * 0.5), hooke_);
+    // std::cout<< "  k2/l2 \n";
+    vec l2 = h * f_last(prevv_pos + (k1 * 0.5), prev_pos + (k1 * 0.5),
+                        it_pos + (k1 * 0.5), hooke_);
     vec k2 = h * (it_vel + (l1 * 0.5));
-
-    PM kl2(k2, vec(0,0), it.m());
 
     //------------------------
 
-    std::cout<< "  k3/l3 \n";
-    vec l3 = h * f_last(prevv, prev, it + (kl2 * 0.5), hooke_);
+    // std::cout<< "  k3/l3 \n";
+    vec l3 = h * f_last(prevv_pos + (k2 * 0.5), prev_pos + (k2 * 0.5),
+                        it_pos + (k2 * 0.5), hooke_);
     vec k3 = h * (it_vel + (l2 * 0.5));
-
-    PM kl3(k3, vec(0,0), it.m());
 
     //-------------------------
 
-    std::cout<< "  k4/l4 \n";
-    vec l4 = h * f_last(prevv, prev, it + kl3, hooke_);
+    // std::cout<< "  k4/l4 \n";
+    vec l4 = h * f_last(prevv_pos + k3, prev_pos + k3, it_pos + k3, hooke_);
     vec k4 = h * (it_vel + l3);
 
     it_vel += (l1 + (2 * l2) + (2 * l3) + l4) / 6;
@@ -266,7 +265,6 @@ void Chain::evolve(double const dt) {
   if (ch_.size() == 2) {
     int i = std::distance(ch_.begin() + 1, state_it);
     assert(i == 0);
-    //assert((*state_it_copy).pos() == ch_copy[i + 1].pos());
 
     *state_it = solve(*state_it_copy, *(state_it_copy - 1), *state_it_copy,
                       *(state_it_copy + 1), dt, i);
@@ -314,12 +312,15 @@ void Chain::evolve(double const dt) {
 
 double Chain::kin_energy() const {
   auto kin_en = 0.;
-  for (auto const& i : ch_) {
-    kin_en += 0.5 * i.m() * pow(i.vel().norm(), 2);
-  }
-  std::accumulate(
+  /* for (auto const& i : ch_) {
+     kin_en += 0.5 * i.m() * std::sqrt(i.vel().x() * i.vel().x() + i.vel().y() *
+   i.vel().y());
+   }*/
+  kin_en = std::accumulate(
       ch_.begin(), ch_.end(), 0, [](const double& sum, const PM& pm) {
-        return sum + 0.5 * pm.m() * pm.vel().norm() * pm.vel().norm();
+        return sum +
+               0.5 * pm.m() *
+                   (pm.vel().x() * pm.vel().x() + pm.vel().y() * pm.vel().y());
       });
 
   return kin_en;
@@ -330,10 +331,10 @@ double Chain::kin_energy() const {
 double Chain::pot_energy() const {
   auto pot_en = 0.;
   for (auto it = ch_.begin(); it != std::prev(ch_.end()); ++it) {
-    vec temp_x = x(*it, *(it + 1));
+    vec temp_x = x((*it).pos(), (*(it + 1)).pos());
     pot_en += 0.5 * hooke_.k() * pow((temp_x.norm() - hooke_.l()), 2);
   }
-  vec temp_x = x(*(std::prev(ch_.end())), *(ch_.begin()));
+  vec temp_x = x((*(std::prev(ch_.end()))).pos(), (*(ch_.begin())).pos());
   pot_en += 0.5 * hooke_.k() * pow(temp_x.norm() - hooke_.l(), 2);
   return pot_en;
 }

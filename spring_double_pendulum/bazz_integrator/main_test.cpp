@@ -10,10 +10,11 @@
 
 // E' un main con i parametri già iniziati, così ogni volta non devo rimetterli
 
-void evolve(Chain& chain, int steps_per_evolution, const double h) {
+auto evolve(Chain& chain, int steps_per_evolution, const double h) {
   for (int i{0}; i != steps_per_evolution; ++i) {
     chain.evolve(h);
   }
+  return chain.state();
 }
 
 std::string to_string_with_precision(const double a_value, const int n = 1) {
@@ -27,7 +28,7 @@ std::string to_string_with_precision(const double a_value, const int n = 1) {
 int main() {
   double mass{1};
   // massa dei punti materiali
-  double k{15};
+  double k{100};
   // costante elastica della molla
   int NoPM{1};
   // numero di elementi della chain
@@ -42,7 +43,7 @@ int main() {
   std::cout << "lunghezza a riposo : " << rest_length << '\n';
 
   // auto const h{2 * 3.14 / (4 * k)};
-   auto const h{0.01};
+  auto const h{0.01};
   //    incremento
   std::cout << "h = " << h << '\n';
   auto steps_per_evolution{1};
@@ -273,7 +274,7 @@ int main() {
       std::cout << "\ncounter" << counter << '\n';
       ++counter;
 
-      evolve(chain, steps_per_evolution, h);
+      auto state = evolve(chain, steps_per_evolution, h);
       // calcola l'evoluzione della chain e restituisce la chain evoluta dopo
       // steps_per_evolution
 
@@ -291,9 +292,9 @@ int main() {
               sf::Vertex(sf::Vector2f(chain[i + 1].pos().x(),
                                       -chain[i + 1].pos().y()))};
           window.draw(seg, 2, sf::Lines);
-          chain[i].draw(window);
+          state[i].draw(window);
         } else {
-          chain[i].draw(window);
+          state[i].draw(window);
         }
       }
 

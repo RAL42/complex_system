@@ -141,8 +141,7 @@ PM Chain::solve(PM const& prevv, PM const& prev, PM const& it, PM const& next,
 }
 
 void Chain::evolve(double const dt) {
-  bool anticlock = false;
-
+ 
   std::vector<PM> ch_copy = ch_;
   // copia della chain
   auto state_it = ch_.begin() + 1;

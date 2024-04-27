@@ -16,13 +16,13 @@ int sgn(vec const &, vec const &);
 vec x(PM const &, PM const &);
 // vettore che collega i due PM
 
-vec apply_hooke(PM const &, PM const &, Hooke &);
+std::vector<PM> apply_hooke(std::vector<PM> const &, Hooke &);
 // calcola la forza elastica
 
-vec apply_gravity(PM const &);
+std::vector<PM> apply_gravity(std::vector<PM> const &);
 // calcola la forza centrifuga
 
-vec apply_ext(PM const &, PM const &, PM const &);
+std::vector<PM> apply_ext(std::vector<PM> const &);
 // forza che fa estendere la catena (proporzionale al coseno dell'angolo in un
 // punto)
 
@@ -40,8 +40,8 @@ class Chain {
   std::vector<PM> ch_;
   // vettore contenente i punti materiali
 
-  PM solve(PM const &, PM const &, PM const &, PM const &, double const,
-           int const i) const;
+  std::vector<PM> euler(std::vector<PM> const &, double const,
+                        int const i) const;
   // risolve le equazioni del moto e aggiorna la posizione e velocità del punto
   // materiale
 
@@ -77,7 +77,7 @@ class Chain {
   PM operator[](int);
   // per selezionare l'elemento i-esimo della chain
 
-  void evolve(double const);
+  void rk4(double const);
   // calcola le varie forze per ogni punto della chain e aggiorna le posizione
   // chiamando la funzione evolve
 
@@ -87,5 +87,9 @@ class Chain {
 
   void restart();
 };
+
+std::vector<PM> operator+(std::vector<PM> const &, std::vector<PM> const &);
+std::vector<PM> operator*(std::vector<PM> const &, double const);
+std::vector<PM> operator*(double const, std::vector<PM> const &);
 
 #endif

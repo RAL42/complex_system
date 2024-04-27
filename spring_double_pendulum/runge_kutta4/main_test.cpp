@@ -1,3 +1,4 @@
+
 #include <cassert>
 #include <numeric>
 #include <sstream>
@@ -27,7 +28,9 @@ std::string to_string_with_precision(const double a_value, const int n = 1) {
 int main() {
   double mass{1};
   // massa dei punti materiali
-  double k{15};
+  auto const h{0.01};
+  //    incremento
+  double k = 2 * 3.14 / (3 * h);
   // costante elastica della molla
   int NoPM{1};
   // numero di elementi della chain
@@ -42,8 +45,6 @@ int main() {
   std::cout << "lunghezza a riposo : " << rest_length << '\n';
 
   // auto const h{2 * 3.14 / (4 * k)};
-   auto const h{0.01};
-  //    incremento
   std::cout << "h = " << h << '\n';
   auto steps_per_evolution{1};
   std::cout << "steps_per_evolution = " << steps_per_evolution << '\n';
