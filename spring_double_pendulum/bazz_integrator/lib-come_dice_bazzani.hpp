@@ -1,17 +1,17 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
-#include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <functional>
+// #include <functional>
+// #include <algorithm>
 #include <iostream>
 #include <numeric>
 
 // Definizione della costante di gravità e costante elastica della molla
 const float gravity = 9.81f;
 auto const h = 0.05;
-const float k = 1000;
+const float k = 100;
 const float one_sixth = 1.f / 6.f;
 
 // Definizione della classe per un punto materiale
@@ -27,21 +27,24 @@ struct Point {
     // f_ext_prev = sf::Vector2f(0, 0);
   }
 
-  Point(sf::Vector2f pos, sf::Vector2f vel, float m)
+  Point(sf::Vector2f const& pos, sf::Vector2f const& vel, float m)
       : position(pos), velocity(vel), mass(m) {
     // f_ext_prev = sf::Vector2f(0, 0);
   }
 
+  Point() = default;
+
   // Metodo per calcolare l'accelerazione in base alla posizione
   sf::Vector2f acceleration(const sf::Vector2f& pos,
-                            const std::vector<Point>& points) const {
+                            const std::vector<Point>& points,
+                            int const i) const {
     // -------------- Forza di gravità -------------
     sf::Vector2f gravityForce(0.f, -gravity);
 
     // -------------- Forze elastiche -------------
 
     // Forza elastica con il punto precedente
-    sf::Vector2f x_prev = ((this - 1)->position) - pos;
+    sf::Vector2f x_prev = (points[i - 1].position) - pos;
     float x_prev_norm = std::sqrt(x_prev.x * x_prev.x + x_prev.y * x_prev.y);
     sf::Vector2f x_prev_versor = x_prev / x_prev_norm;
 
@@ -50,27 +53,15 @@ struct Point {
 
     // Forza elastica con il punto successivo
     sf::Vector2f springForceNext(0.f, 0.f);
-    if ((*this).position != points.back().position) {
-      sf::Vector2f x_next = ((this + 1)->position) - pos;
+    if (i != points.size() - 1) {
+      sf::Vector2f x_next = (points[i + 1].position) - pos;
       float x_next_norm = std::sqrt(x_next.x * x_next.x + x_next.y * x_next.y);
       sf::Vector2f x_next_versor = x_next / x_next_norm;
 
       springForceNext = k / mass * x_next_versor * (x_next_norm - ropeLength);
-      std::cout << "spring_force_NEXT = (" << springForceNext.x << ", "
-                << springForceNext.y << ") \n";
-
-    } /* else {
-       std::cout << "(this)->position = (" << (this)->position.x << ", "
-                 << (this)->position.y << ") \n";
-       std::cout << "(points.back())->position = (" <<
-     (points.back()).position.x
-                 << ", " << (points.back()).position.y << ") \n";
-
-       std::cout << "spring_force_NEXT = (" << springForceNext.x << ", "
-                 << springForceNext.y << ") \n";
-
-       assert((*this).position != points.back().position);
-     }*/
+      // std::cout << "spring_force_NEXT = (" << springForceNext.x << ", "
+      //           << springForceNext.y << ") \n";
+    }
 
     // -------------- Forza estensiva -------------
 
@@ -79,145 +70,143 @@ struct Point {
     return gravityForce + springForcePrev + springForceNext;
   }
 
-  // Metodo per aggiornare la posizione utilizzando l'algoritmo di
-  // Runge-Kutta 4
-  void update(float dt, const std::vector<Point>& points) {
-    sf::Vector2f l1 = acceleration(position, points) * dt;
-    sf::Vector2f k1 = velocity * dt;
-    std::cout << "k1 = (" << k1.x << ", " << k1.y << ") & l1 = (" << l1.x
-              << ", " << l1.y << ") \n";
-
-    auto step1_pos = position + k1;
-    auto step1_vel = velocity + l1;
-
-    sf::Vector2f l2 = acceleration(position + k1 / 2.f, points) * dt;
-    sf::Vector2f k2 = (velocity + l1 / 2.f) * dt;
-    std::cout << "k2 = (" << k2.x << ", " << k2.y << ") & l2 = (" << l2.x
-              << ", " << l2.y << ") \n";
-
-    sf::Vector2f l3 = acceleration(position + k2 / 2.f, points) * dt;
-    sf::Vector2f k3 = (velocity + l2 / 2.f) * dt;
-    std::cout << "k3 = (" << k3.x << ", " << k3.y << ") & l3 = (" << l3.x
-              << ", " << l3.y << ") \n";
-
-    sf::Vector2f l4 = acceleration(position + k3, points) * dt;
-    sf::Vector2f k4 = (velocity + l3) * dt;
-    std::cout << "k4 = (" << k4.x << ", " << k4.y << ") & l4 = (" << l4.x
-              << ", " << l4.y << ") \n";
-
-    velocity += (l1 + 2.f * l2 + 2.f * l3 + l4) / 6.f;
-    position += (k1 + 2.f * k2 + 2.f * k3 + k4) / 6.f;
-  }
-  /*
-    float kineticEnergy() {
-      auto kin_en = 0.5 * mass *
-                    (this->velocity.x * this->velocity.x +
-                     this->velocity.y * this->velocity.y);
-
-      return kin_en;
-    }
-
-    float potentialEnergy(const std::vector<Point>& points) {
-      float pot_en = 0;
-      sf::Vector2f x;
-      float x_norm;
-
-      // Energia potenziale data dal punto successivo
-      if ((*this).position != (points.back()).position && points.size() > 1) {
-        x = (this + 1)->position - (this)->position;
-        x_norm = std::sqrt(x.x * x.x + x.y * x.y);
-        pot_en = 0.5 * k * (x_norm - ropeLength);
-      };
-      // Energia potenziale data dal punto precedente
-      x = (this - 1)->position - (this)->position;
-      x_norm = std::sqrt(x.x * x.x + x.y * x.y);
-      pot_en += 0.5 * k * (x_norm - ropeLength);
-
-      return pot_en;
-    }*/
-
-  Point kl1(const float dt, const std::vector<Point>& points) {
-    sf::Vector2f l1 = acceleration(position, points) * dt;
+  Point kl1(const float dt, const std::vector<Point>& points, int const i) {
+    sf::Vector2f l1 = acceleration(position, points, i) * dt;
     sf::Vector2f k1 = velocity * dt;
 
     return Point(k1, l1, mass);
   }
 
-  Point kl2(const float dt, Point kl1, const std::vector<Point>& points) {
-    sf::Vector2f l2 = acceleration(position + kl1.position / 2.f, points) * dt;
+  Point kl2(const float dt, Point kl1, const std::vector<Point>& points,
+            int const i) {
+    sf::Vector2f l2 =
+        acceleration(position + kl1.position / 2.f, points, i) * dt;
     sf::Vector2f k2 = (velocity + kl1.velocity / 2.f) * dt;
 
     return Point(k2, l2, mass);
   }
 
-  Point kl3(const float dt, Point kl2, const std::vector<Point>& points) {
-    sf::Vector2f l3 = acceleration(position + kl2.position / 2.f, points) * dt;
+  Point kl3(const float dt, Point kl2, const std::vector<Point>& points,
+            int const i) {
+    sf::Vector2f l3 =
+        acceleration(position + kl2.position / 2.f, points, i) * dt;
     sf::Vector2f k3 = (velocity + kl2.velocity / 2.f) * dt;
 
     return Point(k3, l3, mass);
   }
 
-  Point kl4(const float dt, Point kl3, const std::vector<Point>& points) {
-    sf::Vector2f l4 = acceleration(position + kl3.position, points) * dt;
+  Point kl4(const float dt, Point kl3, const std::vector<Point>& points,
+            int const i) {
+    sf::Vector2f l4 = acceleration(position + kl3.position, points, i) * dt;
     sf::Vector2f k4 = (velocity + kl3.velocity) * dt;
+
+    return Point(k4, l4, mass);
   }
 };
 
-
+std::ostream& operator<<(std::ostream& os, Point const& v_);
+std::vector<Point> operator+(std::vector<Point> const& v1,
+                             std::vector<Point> const& v2);
+std::vector<Point> operator*(float scalar, std::vector<Point> const& v);
+std::vector<Point> operator*(std::vector<Point> const& v, float const scalar);
 struct Points {
   std::vector<Point> points;
 
-
-
   void update(float const dt) {
     // aggiorno TUTTA la catena con il primo passo
-    std::vector<Point> step1;
-    for (size_t i = 0; i < points.size(); ++i) {
-      step1.push_back(points[i].kl1(dt, points));
+    std::vector<Point> step1(points.size());
+    for (size_t i = 1; i < points.size(); ++i) {
+      step1[i] = points[i].kl1(dt, points, i);
     }
 
     // aggiorno TUTTA la catena con il secondo passo
-    std::vector<Point> step2;
-    for (size_t i = 0; i < points.size(); ++i) {
-      step2.push_back(points[i].kl2(dt, step1[i], points));
+    std::vector<Point> step2(points.size());
+    for (size_t i = 1; i < points.size(); ++i) {
+      step2[i] = points[i].kl2(dt, step1[i], points + step1 * 0.5, i);
     }
 
-    std::vector<Point> step3;
-    for (size_t i = 0; i < points.size(); ++i) {
-      step3.push_back(points[i].kl3(dt, step2[i], points));
+    std::vector<Point> step3(points.size());
+    for (size_t i = 1; i < points.size(); ++i) {
+      step3[i] = points[i].kl3(dt, step2[i], points + step2 *0.5, i);
     }
 
-    std::vector<Point> step4;
-    for (size_t i = 0; i < points.size(); ++i) {
-      step4.push_back(points[i].kl4(dt, step3[i], points));
+    std::vector<Point> step4(points.size());
+    for (size_t i = 1; i < points.size(); ++i) {
+      step4[i] = points[i].kl4(dt, step3[i], points + step3, i);
     }
 
-    points = points + (step1 + 2 * step2 + 2 * step3 + step4) * one_sixth;
+    points = points + (step1 + 2.f * step2 + 2.f * step3 + step4) * one_sixth;
   }
+
+  void push_back(Point const& p) { points.push_back(p); }
+  Point operator[](int i) { return points[i]; }
+  std::size_t size() const { return points.size(); }
+  void rem_point() { points.erase(points.end() - 1); }
+  void clear() { points.clear(); }
+  auto begin() { return points.begin(); }
+  auto end() { return points.end(); }
 };
+
+std::ostream& operator<<(std::ostream& os, Point const& v_) {
+  os << "pos = (" << v_.position.x << ',' << v_.position.y << "), vel = ("
+     << v_.velocity.x << ',' << v_.velocity.y << ")";
+  return os;
+}
 
 std::vector<Point> operator+(std::vector<Point> const& v1,
                              std::vector<Point> const& v2) {
-  assert(v1.size() == v2.size());
+  // std::cout << v1.size() << " " << v1.size() << '\n';
+  // assert(v1.size() == v2.size());
   std::vector<Point> res(v1.size());
 
-  std::transform(v1.begin(), v1.end(), v2.begin(), res.begin(),
-                 std::plus<int>());
+  for (size_t i = 0; i < v1.size(); ++i) {
+    sf::Vector2f temp_pos(v1[i].position.x + v2[i].position.x,
+                          v1[i].position.y + v2[i].position.y);
+
+    sf::Vector2f temp_vel(v1[i].velocity.x + v2[i].velocity.x,
+                          v1[i].velocity.y + v2[i].velocity.y);
+
+    Point temp_P = Point(temp_pos, temp_vel, v1[0].mass);
+    res[i] = temp_P;
+  }
+
+  /*std::transform(v1.begin(), v1.end(), v2.begin(), res.begin(),
+                 std::plus<int>());*/
   return res;
 }
 
-std::vector<Point> operator*(double const scalar, std::vector<Point> const& v) {
+std::vector<Point> operator*(float scalar, std::vector<Point> const& v) {
   std::vector<Point> res(v.size());
 
-  std::transform(
+  for (size_t i = 0; i < v.size(); ++i) {
+    sf::Vector2f temp_pos(v[i].position.x * scalar, v[i].position.y * scalar);
+
+    sf::Vector2f temp_vel(v[i].velocity.x * scalar, v[i].velocity.y * scalar);
+
+    res[i] = Point(temp_pos, temp_vel, v[0].mass);
+  }
+
+  /*std::transform(
       v.begin(), v.end(), res.begin(),
-      std::bind(std::multiplies<float>(), std::placeholders::_1, scalar));
+      std::bind(std::multiplies<float>(), std::placeholders::_1, scalar));*/
+
+  return res;
 };
 
-std::vector<Point> operator*(std::vector<Point> const& v, double const scalar) {
+std::vector<Point> operator*(std::vector<Point> const& v, float const scalar) {
   std::vector<Point> res(v.size());
 
-  std::transform(
+  for (size_t i = 0; i < v.size(); ++i) {
+    sf::Vector2f temp_pos(v[i].position.x * scalar, v[i].position.y * scalar);
+
+    sf::Vector2f temp_vel(v[i].velocity.x * scalar, v[i].velocity.y * scalar);
+
+    res[i] = Point(temp_pos, temp_vel, v[0].mass);
+  }
+
+  /*std::transform(
       v.begin(), v.end(), res.begin(),
-      std::bind(std::multiplies<float>(), std::placeholders::_1, scalar));
+      std::bind(std::multiplies<float>(), std::placeholders::_1, scalar));*/
+
+  return res;
 };

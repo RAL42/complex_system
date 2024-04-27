@@ -79,12 +79,14 @@ struct Point {
     
     auto step1_pos = position + k1;
     auto step1_vel = velocity + l1;
-    
 
     sf::Vector2f l2 = acceleration(position + k1 / 2.f, points) * dt;
     sf::Vector2f k2 = (velocity + l1 / 2.f) * dt;
     std::cout << "k2 = (" << k2.x << ", " << k2.y << ") & l2 = (" << l2.x
               << ", " << l2.y << ") \n";
+
+    auto step2_pos = position + k2;
+    auto step2_vel = velocity + l2;
 
     sf::Vector2f l3 = acceleration(position + k2 / 2.f, points) * dt;
     sf::Vector2f k3 = (velocity + l2 / 2.f) * dt;

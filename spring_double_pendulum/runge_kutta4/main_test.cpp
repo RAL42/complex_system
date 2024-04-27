@@ -30,7 +30,7 @@ int main() {
   // massa dei punti materiali
   auto const h{0.01};
   //    incremento
-  double k = 2 * 3.14 / (3 * h);
+  double k = 1000;
   // costante elastica della molla
   int NoPM{1};
   // numero di elementi della chain

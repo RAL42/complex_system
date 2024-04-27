@@ -11,13 +11,13 @@ std::string to_string_with_precision(const double a_value, const int n = 1) {
 }
 
 int main() {
-  int NoPM = 4;
+  int NoPM = 1;
 
   std::cout << "h = " << h << ' ';
   auto steps_per_evolution = 1;
   std::cout << "steps_per_evolution = " << steps_per_evolution << '\n';
 
-  std::vector<Point> points;
+  Points points;
 
   points.push_back(Point(0, 0, 1.f));
   std::cout << "punto 0 = (" << points[0].position.x << ", "
@@ -137,7 +137,7 @@ int main() {
       if (event.type == sf::Event::KeyPressed &&
           event.key.code == sf::Keyboard::O && points.size() > 2) {
         --NoPM;
-        points.erase(points.end() - 1);
+        points.rem_point();
       }
 
       if (event.type == sf::Event::KeyPressed &&
@@ -227,9 +227,7 @@ int main() {
 
       // Aggiorno le posizioni
       for (int i{0}; i != steps_per_evolution; ++i) {
-        for (auto it = std::next(points.begin()); it != points.end(); ++it) {
-          it->update(h, points);
-        }
+        points.update(h);
       }
 
       // Disegno i punti e i segmenti
