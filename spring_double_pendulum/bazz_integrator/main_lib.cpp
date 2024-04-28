@@ -1,3 +1,5 @@
+#include <time.h>  // So we can use time() function
+
 #include <sstream>
 
 #include "lib-come_dice_bazzani.hpp"
@@ -11,7 +13,8 @@ std::string to_string_with_precision(const double a_value, const int n = 1) {
 }
 
 int main() {
-  int NoPM = 1;
+  int NoPM = 3;
+  srand(time(NULL));
 
   std::cout << "h = " << h << ' ';
   auto steps_per_evolution = 1;
@@ -28,6 +31,31 @@ int main() {
     std::cout << "punto " << i + 1 << " = (" << points[i + 1].position.x << ", "
               << points[i].position.y << ")\n";
   }
+
+  /*float rand_x = rand() % 2;
+  float rand_y = rand() % 2;
+  float sign_x;
+  float sign_y;
+
+  if (rand_x == 1) {
+    sign_x = 1;
+  } else if (rand_x == 0) {
+    sign_x = -1;
+  }
+
+  if (rand_y == 1) {
+    sign_y = 1;
+  } else if (rand_y == 0) {
+    sign_y = -1;
+  }
+
+  for (int i = 0; i < NoPM; ++i) {
+    points.push_back(Point((i + 1) * (sign_x)*points[0].ropeLength / sqrt(2),
+                           (i + 1) * sign_y * points[0].ropeLength / sqrt(2),
+                           1.f));
+    std::cout << "punto " << i + 1 << " = (" << points[i + 1].position.x << ", "
+              << points[i].position.y << ")\n";
+  }*/
 
   std::cout << "size = " << points.size() << '\n';
 
@@ -139,7 +167,6 @@ int main() {
         --NoPM;
         points.rem_point();
       }
-
       if (event.type == sf::Event::KeyPressed &&
           event.key.code == sf::Keyboard::L) {
         start = false;
