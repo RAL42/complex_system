@@ -1,8 +1,9 @@
 #include <time.h>  // So we can use time() function
 
+#include <fstream>  // Include the file stream library
 #include <sstream>
 
-#include "lib-come_dice_bazzani.hpp"
+#include "lib_finale.hpp"
 
 std::string to_string_with_precision(const double a_value, const int n = 1) {
   // converte un double in string con n cifre decimali
@@ -13,7 +14,7 @@ std::string to_string_with_precision(const double a_value, const int n = 1) {
 }
 
 int main() {
-  int NoPM = 3;
+  int NoPM = 10;
   srand(time(NULL));
 
   std::cout << "h = " << h << ' ';
@@ -61,8 +62,8 @@ int main() {
 
   //---------------------        COSE SFML        ---------------------
 
-  unsigned const display_width = 0.6 * sf::VideoMode::getDesktopMode().width;
-  unsigned const display_height = 0.6 * sf::VideoMode::getDesktopMode().height;
+  unsigned const display_width = 0.7 * sf::VideoMode::getDesktopMode().width;
+  unsigned const display_height = 0.7 * sf::VideoMode::getDesktopMode().height;
 
   sf::RenderWindow window(sf::VideoMode(display_width, display_height),
                           "RK4 Spring double pendulum");
@@ -113,6 +114,11 @@ int main() {
 
   int counter = 0;
 
+  float R2medio = 0;
+  int n = 0;
+
+  std::ofstream out("R2.txt");
+
   //---------------------        INIZIO LOOP        ---------------------
 
   while (window.isOpen()) {
@@ -123,7 +129,10 @@ int main() {
     while (window.pollEvent(event)) {
       // comandi per variare alcune grandezze in real-time
 
-      if (event.type == sf::Event::Closed) window.close();
+      if (event.type == sf::Event::Closed) {
+        window.close();
+        out.close();
+      };
       if (event.type == sf::Event::KeyPressed &&
           event.key.code == sf::Keyboard::Enter) {
         start = true;
@@ -212,7 +221,7 @@ int main() {
           window.draw(line, 2, sf::Lines);
 
           sf::CircleShape s;
-          s.setRadius(5);
+          s.setRadius(radius);
           s.setOrigin(s.getRadius(), s.getRadius());
           s.setPosition(
               sf::Vector2f(points[i].position.x, -points[i].position.y));
@@ -220,7 +229,7 @@ int main() {
 
         } else {
           sf::CircleShape s;
-          s.setRadius(5);
+          s.setRadius(radius);
           s.setOrigin(s.getRadius(), s.getRadius());
           s.setPosition(
               sf::Vector2f(points[i].position.x, -points[i].position.y));
@@ -249,13 +258,18 @@ int main() {
         window.draw(string_steps);
       }
 
-      std::cout << "\ncounter" << counter << '\n';
       ++counter;
 
       // Aggiorno le posizioni
       for (int i{0}; i != steps_per_evolution; ++i) {
         points.update(h);
+        ++n;
+        R2medio += (points.R2() - R2medio) / n;
+        // if (out.is_open())
+        //     out << n << ' ' << points.R2() << '\n';
       }
+      std::cout << "\ncounter" << counter << '\n';
+      std::cout << "<R^2> = " << R2medio << '\n';
 
       // Disegno i punti e i segmenti
       for (int i = 0; i < points.size(); ++i) {
@@ -269,7 +283,7 @@ int main() {
                                       -points[i + 1].position.y))};
           window.draw(line, 2, sf::Lines);
           sf::CircleShape s;
-          s.setRadius(5);
+          s.setRadius(radius);
           s.setOrigin(s.getRadius(), s.getRadius());
           s.setPosition(
               sf::Vector2f(points[i].position.x, -points[i].position.y));
@@ -278,7 +292,7 @@ int main() {
         } else {
           //  std::cout << "fuori dall'if, nell'else \n";
           sf::CircleShape s;
-          s.setRadius(5);
+          s.setRadius(radius);
           s.setOrigin(s.getRadius(), s.getRadius());
           s.setPosition(
               sf::Vector2f(points[i].position.x, -points[i].position.y));
@@ -286,6 +300,7 @@ int main() {
           window.draw(s);
         };
       }
+
       window.draw(x_axis, 2, sf::Lines);
       window.draw(y_axis, 2, sf::Lines);
 
