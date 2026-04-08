@@ -14,7 +14,7 @@ std::string to_string_with_precision(const double a_value, const int n = 1) {
 }
 
 int main() {
-  int NoPM = 10;
+  int NoPM = 1;
   srand(time(NULL));
 
   std::cout << "h = " << h << ' ';

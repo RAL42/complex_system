@@ -14,7 +14,7 @@ auto const h = 0.01;
 // const float k = 2 * 3 * 3.1414 / (h);
 const float k = 10000;
 const float one_sixth = 1.f / 6.f;
-const float radius = 5;
+const float radius = 2;
 
 int sgn(sf::Vector2f const& x1, sf::Vector2f const& x2) {
   double sign{};
@@ -42,7 +42,7 @@ struct Point {
   float mass;
   sf::Vector2f f_ext_prev;
   //  Lunghezza di riposo della molla
-  static constexpr float ropeLength = 40.f;
+  static constexpr float ropeLength = 10.f;
 
   Point(float x, float y, float m) : position(x, y), mass(m) {
     f_ext_prev = sf::Vector2f(0, 0);
@@ -110,7 +110,7 @@ struct Point {
         sf::Vector2f ort_v1(x1.y, -x1.x);
         float ort_v_norm = std::sqrt(ort_v1.x * ort_v1.x + ort_v1.y * ort_v1.y);
 
-        float factor_ext = 1;
+        float factor_ext = 50;
         // modulo della forza
         float f = factor_ext * cos_theta_mezzi * 0.5;
         sf::Vector2f F = f * ort_v1 / ort_v_norm;
@@ -157,7 +157,7 @@ struct Point {
       f_rand = std::sqrt(gamma * Temp) * sign * ort_v1 / ort_v1_norm;
     }
     // -----------------------------------------------
-    return f_rand + springForcePrev + springForceNext + f_ext + f_diss;
+    return springForcePrev + springForceNext + f_ext + gravityForce;
   }
 
   //
